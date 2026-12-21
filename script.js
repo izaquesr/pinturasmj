@@ -83,15 +83,27 @@ tilt($('#scene'), 26, true); reset($('#scene'), true);
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .2 });
 $$('.rv').forEach(el => io.observe(el));
 
-/* Simulador de cor */
-const wall = $('#wall');
+/* Simulador de cor: o rolo pinta a parede */
+const wall = $('#wall'), room = $('#room');
+let painting = false;
 $$('.sw').forEach(b => b.addEventListener('click', () => {
+  if (painting || b.classList.contains('on')) return;
   $$('.sw').forEach(o => o.classList.toggle('on', o === b));
   $('#pick').textContent = b.dataset.n;
   const layer = document.createElement('i');
   layer.style.background = b.dataset.c; wall.appendChild(layer);
-  layer.addEventListener('animationend', () => { wall.style.setProperty('--c', b.dataset.c); $$('i', wall).forEach(x => x.remove()); });
+  painting = true; room.classList.add('painting');
+  const end = () => {
+    wall.style.setProperty('--c', b.dataset.c); $$('i', wall).forEach(x => x.remove());
+    room.classList.remove('painting'); wall.classList.remove('wet'); void wall.offsetWidth; wall.classList.add('wet'); painting = false;
+  };
+  if (still) return end();
+  const h = e => { if (e.target !== room) return; room.removeEventListener('animationend', h); end(); };
+  room.addEventListener('animationend', h);
 }));
+
+/* Barra de progresso */
+addEventListener('scroll', () => document.documentElement.style.setProperty('--sp', (scrollY / (document.documentElement.scrollHeight - innerHeight || 1)).toFixed(3)), { passive: true });
 
 /* Galeria 3D (coverflow) */
 const cf = $('#cf'), figs = $$('figure', cf);
